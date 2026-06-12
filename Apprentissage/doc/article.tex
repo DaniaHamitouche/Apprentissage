@@ -1,0 +1,70 @@
+%Définir le format du document: papier, taille de police, type de document, etc.
+%La mise en page du rapport, NE PAS MODIFIER.
+\documentclass[11pt, french]{article}
+
+%%%%%%%%%% Packages externes utilisés %%%%%%%%%%%%%%%%%%%
+\usepackage[french]{babel}
+\selectlanguage{french}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{listings}
+\lstset{language=bash, basicstyle=\ttfamily\small}
+\usepackage{url}
+
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{epstopdf}
+\usepackage{macro}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+%\usepackage{algorithm2e}
+
+%La mise en page du rapport, NE PAS MODIFIER.
+\usepackage{geometry}
+ \geometry{
+ a4paper,
+ left=20mm,
+ right=20mm,
+ top=20mm,
+ bottom=20mm,
+ }
+
+%%%%%%%%% Le corps du document entre begin et end %%%%%%%%%%%%%%%%%%%
+\begin{document}
+
+%Page de garde
+\input{titre.tex}
+
+%Génération automatique de la table des matières, de la liste des figures et de la liste des tableaux
+\tableofcontents
+\listoffigures
+\listoftables
+
+%Une section "remerciements" pourrait être intéressante. C'est une section sans numérof (avec un * )
+
+\newpage
+\section* {Remerciements}
+Nous tenons à adresser nos plus sincères et chaleureux remerciements à toutes les personnes qui, par leur engagement, leur expertise et leur soutien, ont contribué à la réalisation du projet "Apprentissage". Ce projet, véritable aventure collective, n’aurait pu voir le jour sans la collaboration et l’appui de chacun, et nous sommes profondément honorés d’avoir pu compter sur une telle communauté pour mener à bien ce projet.
+\vspace{0.5cm}
+Tout d’abord, nous exprimons notre profonde gratitude à Monsieur Tianxiao Liu, notre professeur de génie logiciel à l’Université de Cergy Paris. Son accompagnement bienveillant, ses conseils avisés et son expertise remarquable ont été des piliers essentiels tout au long du développement de la plateforme. Grâce à sa pédagogie rigoureuse et à sa disponibilité, il a su nous guider avec patience à travers les complexités techniques et méthodologiques, tout en nous encourageant à repousser nos limites et à viser l’excellence. Ses retours constructifs lors des revues de code et des sprints ont non seulement enrichi notre travail, mais nous ont également appris à aborder les défis avec méthode et persévérance.
+\vspace{0.5cm}
+Nous souhaitons également témoigner toute notre reconnaissance à nos camarades de classe, dont le soutien indéfectible a été une source d’inspiration et de motivation. Leur esprit de camaraderie, leurs encouragements constants et leur aide précieuse lors des moments de doute ou de blocages techniques ont joué un rôle déterminant dans la réussite de ce projet. Que ce soit à travers des discussions animées pour dénouer un problème algorithmique, des relectures minutieuses de code ou des suggestions créatives pour améliorer l’interface utilisateur, leur implication a renforcé notre dynamique collective et nous a permis d’avancer ensemble vers un objectif commun. Cette solidarité, qui transcende les simples relations académiques, restera pour nous une expérience marquante et précieuse.
+\vspace{0.5cm}
+Enfin, nous adressons un merci tout particulier à l’ensemble de l’équipe pédagogique et administrative de l’Université de Cergy Paris, qui, par son cadre structuré et ses ressources, a rendu possible la concrétisation de ce projet. Leur engagement à former des étudiants curieux et compétents nous a offert un environnement propice à l’apprentissage et à l’innovation.
+\vspace{0.5cm}
+Ce projet *Apprentissage* est bien plus qu’une réalisation technique : il est le reflet d’un travail d’équipe, d’un partage de connaissances et d’une passion commune pour l’intelligence artificielle et le génie logiciel. Nous sommes immensément fiers du résultat, mais surtout reconnaissants envers tous ceux qui, de près ou de loin, ont contribué à faire de cette aventure une réussite. Merci du fond du cœur pour votre confiance, votre soutien et votre inspiration.
+
+\input{introduction.tex}
+\input{specification.tex}
+\input{realisation.tex}
+\input{manuel.tex}
+\input{deroulement.tex}
+\input{conclusion.tex}
+
+\newpage
+%Références bibliographiques du document
+\bibliographystyle{alpha}
+\bibliography{bibliographies}
+\nocite{*}
+
+\end{document}

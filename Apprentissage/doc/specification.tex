@@ -1,0 +1,176 @@
+\newpage
+%===========================
+% 2 Spécification du projet
+%===========================
+\section{Spécification du projet}
+
+\subsection{Notions de base et contraintes du projet}
+
+\subsubsection{Fonctionnement général du logiciel}
+Le code est organisé en quatre packages :
+
+\begin{itemize}
+  \item \verb|data| : structures métier (\verb|Grille|, \verb|Cellule|, \verb|TerrainType|,
+        \verb|Coordonnee|, \verb|EtatJeu|, \verb|Coup|, etc.) ;
+  \item \verb|core| : implémentations pures des algorithmes \verb|Astar|, \verb|QLearning|
+        et la logique MinMax (via \verb|GestionMinMax| et le visiteur d’arbre) ;
+  \item \verb|process| : utilitaires de simulation (\verb|ObstacleManager|,
+        \verb|TerrainManager|, \verb|SimulationUtility|) et composants graphiques
+        indépendants de l’IHM (\verb|GrillePanel|, \verb|QLearningChart|) ;
+  \item \verb|gui| : interface utilisateur Swing ; un écran d’accueil
+        (\verb|Main|) débouche sur trois fenêtres spécialisées :
+        \verb|AStarGUI|, \verb|MinMaxGUI| et \verb|QLearningGUI|.
+\end{itemize}
+
+L’application suit un découplage \emph{modèle–vue–contrôleur simplifié} :  
+les algorithmes tournent dans le même \emph{thread} que l’interface mais les
+animations sont jouées dans un \verb|Thread| dédié afin de préserver la réactivité.
+Aucune dépendance externe hormis \textbf{JFreeChart 1.0.19} n’est requise ; le projet
+compile sous \textbf{Java 17} avec \verb|javac| standard.
+
+\subsubsection{Notions et terminologies de base}
+\begin{description}
+  \item[Grille] matrice $n\times n$ (\verb|Grille|) dont chaque case est une
+        \verb|Cellule| ; taille par défaut : 10 (A*) ou 6 (Q-learning).
+  \item[Cellule] case caractérisée par : coordonnées $(x,y)$, booléen
+        \textit{obstacle}, type de terrain.
+  \item[TerrainType] énumération \textit{PLAIN}, \textit{FOREST},
+        \textit{MOUNTAIN}, \textit{LAKE}, \textit{WALL}; chaque valeur
+        porte une récompense (\(+1\), \(+0.5\), \(-1\), \(-5\), \(-\infty\))
+        et une couleur Swing.
+  \item[Coordonnee] paire $(x,y)$ immuable.
+  \item[Agent / Personnage] entité abstraite utilisée exclusivement par le
+        Q-learning pour symboliser la position courante ; il n’y a plus
+        d’avatars « Alice » ou « Bob ».
+  \item[EtatJeu, Coup] structures dédiées au « jeu des pièces » :
+        $N$ pièces en ligne, chaque coup retire 1, 2 ou 3 pièces.
+\end{description}
+
+
+\subsection{Fonctionnalités attendues du projet}
+
+\begin{enumerate}
+  \item \textbf{Écran d’accueil} : choix entre \emph{A*}, \emph{MinMax} et
+        \emph{Q-learning}, bouton \textit{Quitter}.
+  \item \textbf{Mode A*} :
+        \begin{itemize}
+          \item taille de grille et vitesse d’animation paramétrables ;
+          \item placement d’obstacles : aléatoire ou manuel ;
+          \item affichage pas-à-pas du chemin, compteur de cases explorées,
+                longueur du chemin, log textuel ;
+          \item diagramme circulaire JFreeChart « cases explorées / chemin
+                utilisé / non explorées ».
+        \end{itemize}
+  \item \textbf{Mode MinMax} :
+        \begin{itemize}
+          \item « jeu des pièces » (type Nim) ; $N$ pièces initiales, IA retire
+                1 à 3 pièces ;
+          \item deux niveaux de difficulté (profondeur 2 ou 4) ;
+          \item visualisation graphique des pièces restantes, arbre de recherche
+                optionnel (\verb|TreePanel|).
+        \end{itemize}
+  \item \textbf{Mode Q-learning} :
+        \begin{itemize}
+          \item grille 6×6 fixe, choix du départ, de l’objectif et des obstacles ;
+          \item édition du type de terrain par cellule (\textit{PLAIN},
+                \textit{FOREST}, etc.) ;
+          \item réglage $(\alpha,\gamma,\epsilon)$, nombre d’épisodes ;
+          \item affichage temps réel du chemin optimal courant, coût cumulé,
+                graphique de convergence (\verb|QLearningChart|), log textuel.
+        \end{itemize}
+\end{enumerate}
+
+\subsection{Cahier des charges initial}
+
+Le document initial (janv. 2025) prévoyait :
+\begin{itemize}
+  \item interface JavaFX « moderne » et responsive ;
+  \item environnement 100 \% dynamique (apparition/disparition
+        d’obstacles pendant l’exécution) ;
+  \item visualisation multi-agent (deux personnages concurrents) ;
+  \item architecture multithreadée avec séparation stricte calcul/IHM.
+\end{itemize}
+
+\subsection{Évolutions / décisions finales}
+
+\begin{description}
+  \item[Passage à Swing] JavaFX abandonné pour gagner du temps et simplifier
+        le packaging ; toutes les fenêtres sont désormais des \verb|JFrame|.
+  \item[Simplification de la dynamique] obstacles générés avant le calcul
+        (sauf ajout manuel) ; pas de déplacement automatique durant l’animation.
+  \item[Abandon du scénario « deux agents »] le personnage unique suffit à
+        illustrer Q-learning ; A* et MinMax se prêtent mal à un multi-agent sans
+        re-architecture complète.
+  \item[Multithreading limité] un thread d’animation par vue, calculs
+        réalisés dans le thread IHM ; cela garantit la stabilité sous Swing
+        au prix d’une taille de grille bornée .
+  \item[Grilles non fixes] les grilles sont pas fixe l'utilisateur peut chosir la taille ce qui aide a mieux visualiser les algorythmes de l'ia 
+  \item[Librairies externes]  dépendance : \textbf{JFreeChart 1.0.19}
+        ( poour la visualisation des statistiques) ; aucune base de données ni outil
+        natif.
+\end{description}
+
+Ces ajustements ont été validés collectivement lors du sprint 3 ; ils
+permettent de livrer un logiciel fonctionnel et stable dans le planning
+imposé, tout en conservant l’objectif central : comparer, sur un même
+terrain d’expérience, les approches A*, MinMax et Q-learning.
+
+\paragraph{} Le logiciel \textbf{Apprentissage} est une application interactive conçue pour simuler trois types d’intelligence artificielle : la recherche de chemin (A*), la prise de décision stratégique (MinMax), et l’apprentissage par renforcement (Q-learning). Le cœur du programme repose sur une grille 2D, dans laquelle évoluent des entités appelées Alice et Bob. Ces agents interagissent avec leur environnement selon les règles définies par chaque algorithme, permettant à l’utilisateur d’observer en temps réel leur comportement, leurs décisions et leurs adaptations.
+
+\paragraph{} L’utilisateur sélectionne le mode souhaité via une interface graphique principale. Une fois le mode choisi, une interface dédiée s’ouvre, présentant une visualisation de la simulation, des paramètres modifiables, ainsi que des éléments de contrôle comme la vitesse ou la réinitialisation. L’accent est mis sur la clarté visuelle et l’accessibilité des concepts, notamment dans un cadre pédagogique.
+
+
+\subsection{Contraintes techniques et temporelles}
+\begin{itemize}
+    \item \textbf{Langage imposé} : Java (orchestration des modules, simulation, IHM).
+    \item \textbf{Bibliothèque graphique} : Swing et JavaFX .
+    \item \textbf{Durée du projet} : de janvier à avril 2025.
+    \item \textbf{Portée limitée} : 3 algorithmes (A*, MinMax, Q-learning), avec un unique agent ou joueur IA dans chaque scénario. Pas de traitement multi-agents concurrentiel complexe.
+    \item \textbf{Objectif principal} : visualisation pédagogique et performance algorithmique.
+    \item \textbf{Plate-forme} : Windows 10+/Linux 64 bit, JDK 17, 4 Go RAM.
+  \item \textbf{Interface} : Swing ; JavaFX jugé trop lourd pour le temps
+        imparti (8 semaines effectives).
+  \item \textbf{Performance} : boucles A* et MinMax limitées à des grilles $\leq10$
+        pour garantir $<200$ ms par itération et garder l’animation fluide.
+  \item \textbf{Délai} : remise prévue fin janvier 2025 ; sprint hebdomadaire
+        avec revue de code continue (Git + GitHub Actions).
+\end{itemize}
+
+\paragraph{} Le logiciel vise à illustrer de manière intuitive et interactive le fonctionnement de ces trois techniques d’intelligence artificielle. Par exemple :
+\begin{itemize}
+    \item A* visualise les cellules explorées et le chemin trouvé dans une grille.
+    \item MinMax montre les tours de jeu, les choix de l’IA et leurs conséquences.
+    \item Q-learning permet de suivre l’évolution de la stratégie de l’agent au fil des épisodes.
+\end{itemize}
+
+\paragraph{} Ce type de visualisation dynamique, tel que défendu dans~\cite{data}, constitue un excellent support pour l’enseignement de l’IA, en rendant les concepts concrets et observables.
+
+\paragraph{} \textbf{Outils utilisés} :
+\begin{itemize}
+    \item \textit{Langage de programmation} : Java (orienté objet).
+    \item \textit{Environnement de développement} : Eclipse.
+    \item \textit{Système de versioning} : Git / GitHub.
+    \item \textit{Rédaction du rapport} : LaTeX.
+\end{itemize}
+
+\vspace{0.5cm}
+
+
+
+\begin{table}[h!]
+\centering
+\begin{tabular} {|p{4cm}|p{3cm}|p{5cm}|}
+\hline
+\textbf{Document} & \textbf{Poids} & \textbf{Commentaire} \\
+\hline
+Cahier des charges & 37.5\% & Contient les exigences initiales, les contraintes et les fonctionnalités attendues. \\
+\hline
+Rapport final & 62.5\% & Rédige les détails de l’implémentation, l’analyse du code, les tests, le manuel et les perspectives. \\
+\hline
+\end{tabular}
+\caption{Répartition documentaire dans le projet}
+\label{tab:document}
+\end{table}
+
+\paragraph{} Le tableau~\ref{tab:document} illustre la place centrale du rapport dans l’évaluation du projet. Tandis que le cahier des charges établit le cadre initial, le rapport permet de retracer toutes les étapes de développement et les choix techniques mis en œuvre dans \textit{Apprentissage}.
+

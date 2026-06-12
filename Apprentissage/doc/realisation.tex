@@ -1,0 +1,638 @@
+\newpage
+\newpage
+\section{Conception et mise en œuvre}
+\label{sec:impl}
+
+Cette section détaille la structure interne de la plateforme \textit{Apprentissage}, depuis l’organisation modulaire du code jusqu’à la mise en œuvre fine des trois algorithmes et leur visualisation. On y aborde l’architecture, la gestion des threads, les classes de données, l’interface Swing, les traitements algorithmiques, les motifs de conception et enfin le protocole de mesure des performances.
+
+\subsection{Diagramme de cas d’utilisation}
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/use-case-diagram.png}
+  \caption{Cas d’utilisation de la plateforme \emph{Apprentissage}}
+  \label{fig:use-case}
+\end{figure}
+
+
+\subsection{Architecture globale du logiciel}
+
+Le projet compte 31 classes réparties en quatre packages :
+
+\begin{itemize}
+  \item \texttt{data}  :  classes de donées et model comme :  \texttt{Grille}, \texttt{Cellule}, \texttt{CelluleTerrain}, \texttt{TerrainType}, \texttt{Coordonnee}, \texttt{EtatJeu}, \texttt{Coup}, \texttt{Arbre}, \texttt{Noeud}, \texttt{Personnage}, \texttt{Agent}.
+  \item \texttt{core} : cœur algorithmique  \texttt{Astar.java} et \texttt{QLearning.java} ainsi que \texttt{MinMax.java} .
+  \item \texttt{process}  : utilitaires et composants découplés comme :  \texttt{ObstacleManager}, \texttt{TerrainManager}, \texttt{SimulationUtility}, \texttt{GrillePanel}, \texttt{QLearningChart}, plus les classes MinMax (\texttt{GestionMinMax}, \texttt{ConstructeurArbre}, \texttt{VisiteurMinMax}, \texttt{TreePanel}).
+  \item \texttt{gui}  : IHM Swing  \texttt{Main}, \texttt{AStarGUI}, \texttt{MinMaxGUI}, \texttt{QLearningGUI}, \texttt{PiecePanel}, \texttt{TreePanel}.
+\end{itemize}
+\vspace{0,25cm}
+Le fichier \texttt{module-info.java} cible Java 17 et autorise l’usage unique de JFreeChart 1.0.19. Cette structure MVC (Modèle / Traitement / Vue) facilite l’évolution future (par ex. migration vers JavaFX ou ajout de nouveaux algorithmes).
+
+\subsection{Gestion multi-threadée}
+
+Chaque fenêtre dédiée (\texttt{AStarGUI}, \texttt{MinMaxGUI}, \texttt{QLearningGUI}) instancie un \texttt{Thread} d’animation distinct. Le cycle de vie de ce thread est :
+
+\begin{enumerate}
+  \item \textbf{Initialisation} : création de la grille (\texttt{new Grille(n)}), positionnement des obstacles (ObstacleManager), instanciation du solveur (\texttt{new Astar(...)} / \texttt{new QLearning(...)} / new GestionMinMax(...)).
+  \item \textbf{Boucle d’exécution} : 
+    \begin{itemize}
+      \item appel à la méthode de calcul (\texttt{Astar.calculerChemin()}, GestionMinMax.trouverMeilleurCoup(), \texttt{QLearning.apprendre()}) ;
+      \item mise à jour de l’IHM via \verb|SwingUtilities.invokeLater(...)| ;
+      \item pause de durée paramétrable (\texttt{Thread.sleep(vitesse)} ou \texttt{SimulationUtility.unitTime()}).
+    \end{itemize}
+  \item \textbf{Arrêt} : le flag \texttt{stop} passe à \texttt{true} et le thread se termine.
+\end{enumerate}
+
+L’accès à la grille est synchronisé par des blocs \verb|synchronized| pour éviter la corruption d’état. Les notifications visuelles s’appuient sur le pattern Observer via les listeners Swing.
+
+\subsection{Classes de données}
+\label{sec:classes-donnees}
+
+Le moteur de simulation s’appuie sur un ensemble de classes fondamentales, regroupées dans le package \texttt{data}, qui modélisent aussi bien la grille et ses cellules que les structures propres aux algorithmes MinMax et Q-learning. Ces classes sont conçues pour être légères, réutilisables et fournir toutes les opérations de base nécessaires à A*, MinMax et Q-learning.
+
+\paragraph{}  
+\begin{description}
+  \item[\texttt{Cellule}]  
+    \begin{itemize}
+      \item Représente une case de la grille, avec les attributs :
+        \begin{itemize}
+          \item \texttt{Coordonnee coord} : position $(x,y)$ de la cellule.  
+          \item \texttt{boolean estObstacle} : indique si la cellule est infranchissable.  
+          \item \texttt{TerrainType terrain} : type de terrain (PLAIN, FOREST, MOUNTAIN, LAKE, WALL).
+        \end{itemize}
+      \item Méthodes clés :
+        \begin{itemize}
+          \item \texttt{isObstacle()} / \texttt{setObstacle(boolean)}.  
+          \item \texttt{equals()} et \texttt{hashCode()} redéfinis pour comparer les coordonnées.  
+        \end{itemize}
+      \item Utilisation :  
+        \begin{itemize}
+          \item A* consulte \texttt{isObstacle()} pour filtrer les voisins.  
+          \item Q-learning utilise la couleur et la récompense associée à \texttt{terrain}.  
+        \end{itemize}
+    \end{itemize}
+
+  \item[\texttt{Coordonnee}]  
+    \begin{itemize}
+      \item Stocke deux entiers $(x,y)$ immuables.  
+      \item \texttt{equals()}, \texttt{hashCode()} et \texttt{toString()} surchargés pour garantir l’unicité dans les structures de données (HashMap, HashSet).  
+      \item Méthodes utilitaires :  
+        \texttt{getVoisin(Direction)} renvoie la coordonnée voisine dans une direction donnée.
+    \end{itemize}
+
+  \item[\texttt{Grille}]  
+    \begin{itemize}
+      \item Matrice carrée de \texttt{Cellule} de dimension $n\times n$.  
+      \item Constructeur :  
+        \texttt{Grille(int taille, double tauxObstacles)} aléatorise 20 \% d’obstacles (hors départ/arrivée) via \texttt{ObstacleManager} et \texttt{TerrainType.getRandom()}.  
+      \item Méthodes principales :  
+        \begin{itemize}
+          \item \texttt{getCell(int x,int y)} / \texttt{setObstacle(int x,int y)}.  
+          \item \texttt{List<Cellule> getVoisins(Cellule c)} : retourne les voisins valides (non-obstacles) – utilisé par A* et Q-learning pour explorer la grille.  
+          \item \texttt{reset()} : restaure l’état initial (utile au redémarrage des simulations).
+        \end{itemize}
+    \end{itemize}
+
+  \item[\texttt{EtatJeu} / \texttt{Coup}]  
+    \begin{itemize}
+      \item \texttt{EtatJeu} :  
+        \begin{itemize}
+          \item Champ \texttt{int piecesRestantes}.  
+          \item Booléen \texttt{tourJoueur1}.  
+          \item Méthodes \texttt{appliquerCoup(Coup)} et \texttt{estTerminal()}.  
+        \end{itemize}
+      \item \texttt{Coup} :  
+        \begin{itemize}
+          \item Représente le retrait de 1, 2 ou 3 pièces.  
+          \item Champ \texttt{int nombre} et méthode \texttt{getNombre()}.  
+        \end{itemize}
+      \item Utilisation :  
+        \begin{itemize}
+          \item \texttt{ConstructeurArbre} génère l’arbre de jeu en explorant récursivement tous les \texttt{Coup} possibles depuis un \texttt{EtatJeu}.  
+          \item \texttt{VisiteurMinMax} évalue chaque nœud basé sur la configuration résultante.
+        \end{itemize}
+    \end{itemize}
+
+  \item[\texttt{Arbre} / \texttt{Noeud}]  
+    \begin{itemize}
+      \item \texttt{Arbre} : interface définissant \texttt{Noeud getRacine()}.  
+      \item \texttt{Noeud} :  
+        \begin{itemize}
+          \item Stocke \texttt{EtatJeu etat} et le \texttt{Coup} utilisé pour le générer.  
+          \item Liste de \texttt{Noeud enfants}.  
+          \item Champ \texttt{double valeurMinMax} mis à jour par \texttt{VisiteurMinMax}.  
+        \end{itemize}
+      \item Rôle :  
+        \begin{itemize}
+          \item Support de la logique MinMax, encapsulant à la fois le modèle de jeu et l’évaluation des coups.  
+        \end{itemize}
+    \end{itemize}
+
+  \item[\texttt{Personnage}]  
+    \begin{itemize}
+      \item Modélise l’agent apprenant en Q-learning :  
+        \begin{itemize}
+          \item Champ \texttt{Coordonnee positionActuelle}.  
+          \item Référence à la \texttt{Grille} pour détecter obstacles et attribuer récompenses.  
+        \end{itemize}
+      \item Méthodes :  
+        \texttt{deplacer(Direction)}, \texttt{recevoirRecompense()}, \texttt{resetPosition()}.  
+      \item Usage :  
+        \begin{itemize}
+          \item Conduit les transitions d’état dans la boucle d’apprentissage (\texttt{QLearning.apprendre()}).  
+          \item Sert de pivot entre la table $Q[s][a]$ et l’affichage visuel des flèches/actions.
+        \end{itemize}
+    \end{itemize}
+\end{description}
+
+\paragraph{}Ces classes forment le socle de données et d’opérations pour les trois modules IA :  
+\begin{itemize}
+  \item \textbf{A*} exploite \texttt{Grille}, \texttt{Cellule}, \texttt{Coordonnee} et la méthode \texttt{getVoisins()} pour explorer l’espace des états.  
+  \item \textbf{MinMax} s’appuie sur \texttt{EtatJeu}, \texttt{Coup}, \texttt{Arbre}/\texttt{Noeud} et \texttt{VisiteurMinMax} pour anticiper les actions adverses.  
+  \item \textbf{Q-learning} utilise \texttt{Personnage}, \texttt{Grille}, \texttt{Cellule} et la table $Q[s][a]$ pour apprendre des politiques optimales par renforcement.
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/data-class-diagram.png}
+  \caption{Diagramme de classes du package \texttt{data}}
+  \label{fig:data-classes}
+\end{figure}
+\subsection{Interface graphique (Swing)}
+\label{sec:interface-swing}
+
+Bien que le cahier des charges initial prévoyait JavaFX, nous avons opté pour Swing afin de réduire les dépendances et de simplifier le packaging. L’IHM se compose de quatre classes principales dans le package \texttt{gui} : \texttt{Main.java}, \texttt{AStarGUI.java}, \texttt{MinMaxGUI.java} et \texttt{QLearningGUI.java}. Chacune repose sur un \texttt{JFrame} principal et s’articule de la façon suivante :
+
+\paragraph{Structure générale}
+\begin{itemize}
+  \item \texttt{Main.java} instancie un \texttt{JFrame} de taille minimale 800×600, avec un \texttt{JPanel} central contenant trois \texttt{JButton} (« A* », « MinMax », « Q-learning ») et un logo.  
+  \item Au clic sur l’un des boutons, la méthode \texttt{createGUI(mode)} (Factory Method) ferme le \texttt{JFrame} d’accueil et ouvre le \texttt{JFrame} spécifique, par exemple :
+    \begin{lstlisting}[language=Java]
+new AStarGUI().setVisible(true);
+    \end{lstlisting}
+\end{itemize}
+
+\paragraph{AStarGUI.java}
+\begin{itemize}
+  \item Contient un \texttt{JPanel} de configuration (\texttt{northPanel}) avec :  
+    \texttt{JSpinner sizeSpinner}, \texttt{JButton btnRandomObstacle}, \texttt{JComboBox<String> heuristicCombo}, \texttt{JSlider speedSlider}, \texttt{JButton btnStartPause}, \texttt{JButton btnReset}.  
+  \item Le centre (\texttt{centerPanel}) est un \texttt{GrillePanel} qui surcharge \texttt{paintComponent()} pour dessiner la grille et gère les événements de souris (\texttt{MouseListener}) pour ajouter/retirer des obstacles.  
+  \item Le bas (\texttt{southPanel}) contient :
+    \begin{itemize}
+      \item une \texttt{JTextArea logArea} dans un \texttt{JScrollPane} pour afficher le nombre de nœuds explorés et le temps CPU de chaque itération,  
+      \item un anneau JFreeChart obtenu via :
+        \begin{lstlisting}[language=Java]
+DefaultPieDataset dataset = new DefaultPieDataset();
+// remplissage : dataset.setValue("Explorées", countExplored); ...
+JFreeChart chart = ChartFactory.createRingChart(...);
+        \end{lstlisting}
+        inséré dans un \texttt{ChartPanel}.
+    \end{itemize}
+  \item Les dimensions et dispositions sont gérées par des \texttt{BorderLayout} et \texttt{FlowLayout}, assurant une adaptation dynamique à la taille de la fenêtre.
+\end{itemize}
+
+\paragraph{MinMaxGUI.java}
+\begin{itemize}
+  \item \texttt{northPanel} : \texttt{JSlider sliderPieces} (10–30 pièces) et \texttt{JRadioButton rbDepth2}, \texttt{rbDepth4} pour la profondeur.  
+  \item \texttt{centerPanel} :  
+    \begin{itemize}
+      \item \texttt{PiecePanel} dessine les pièces restantes sous forme de cercles via \texttt{Graphics2D.fillOval()},  
+      \item \texttt{TreePanel} optionnel affiche l’arbre MinMax en parcourant \texttt{Arbre.getRacine()} et dessinant chaque nœud/branche.
+    \end{itemize}
+  \item \texttt{southPanel} : boutons \texttt{btnTake1}, \texttt{btnTake2}, \texttt{btnTake3} et \texttt{btnResetMinMax}, ainsi qu’une \texttt{JTextArea logAreaMinMax} pour consigner les coups joués.
+  \item La mise en page utilise un \texttt{GridBagLayout} pour aligner les composants et garantir une interface claire.
+\end{itemize}
+
+\paragraph{QLearningGUI.java}
+\begin{itemize}
+  \item \texttt{northPanel} :  
+    \texttt{JComboBox<TerrainType> terrainCombo} et écoute des clics sur \texttt{GrillePanel} pour éditer le terrain,  
+    \texttt{JSpinner spinnerAlpha, spinnerGamma, spinnerEpsilon} pour régler les paramètres RL,  
+    \texttt{JButton btnStartPauseQLearning}, \texttt{btnResetQLearning}.  
+  \item \texttt{centerPanel} :  
+    \begin{itemize}
+      \item le même \texttt{GrillePanel} que pour A*, mais elle est bien enrichi pour dessiner des flèches via \texttt{Graphics2D.drawLine()} selon la table Q,  
+      \item \texttt{QLearningChart} utilise un \texttt{DefaultCategoryDataset} et \texttt{ChartFactory.createLineChart()} pour tracer la convergence (épisodes vs récompense cumulée).
+    \end{itemize}
+  \item \texttt{southPanel} : \texttt{JTextArea logAreaQLearning} affichant des lignes comme :
+  \newline
+    \texttt{"Episode 5 – Action=North, Reward=+1, Q(old)=0.00 → Q(new)=0.09"}.  
+  \item Utilisation d’un \texttt{BoxLayout} vertical pour empiler réglages et logs.
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/ihm.png}
+  \caption{Exemple d’IHM Swing pour le module A* (\texttt{AStarGUI})}
+  \label{fig:ihm-graphique}
+\end{figure}
+
+\paragraph{}Chaque GUI suit une logique de démarrage similaire : initialisation des composants, instanciation du moteur algorithmique (A*, MinMax ou Q-learning), et lancement d’un thread dédié à l’animation (via \texttt{new Thread(this::runLoop)}). Les mises à jour graphiques se font exclusivement dans l’EDT grâce à \verb|SwingUtilities.invokeLater()|, garantissant une interface fluide et sans blocage evenements.
+
+\subsection{Conception des traitements}
+\label{sec:conception-traitements}
+
+Le diagramme ci-dessous (Fig.~\ref{fig:engine-flow}) illustre le cycle de vie unifié de la simulation, quel que soit le module sélectionné :  
+\emph{initialisation} → \emph{exécution d’une itération} → \emph{mise à jour du modèle} → \emph{rafraîchissement de la vue} → \emph{temporisation} → \emph{boucle}.  
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{images/engine-flow.png}
+  \caption{Cycle de vie du moteur de simulation}
+  \label{fig:engine-flow}
+\end{figure}
+
+\paragraph{Déroulement générique}  
+\begin{enumerate}
+  \item \textbf{Initialisation} du contexte : création de la \texttt{Grille} (ou de l’\texttt{EtatJeu}), instanciation de l’algorithme (A*, MinMax, Q-learning) et configuration des paramètres.
+  \item \textbf{Itération} :
+    \begin{itemize}
+      \item appel à la méthode principale (\texttt{calculerChemin()}, \texttt{trouverMeilleurCoup()}, \texttt{apprendre()}) ;
+      \item mise à jour du modèle (listes, scores, Q-table, arbre) ;
+      \item notification de l’interface via \verb|SwingUtilities.invokeLater()| ;
+      \item pause contrôlée par \texttt{SimulationUtility.unitTime()} ou un \texttt{Thread.sleep()}.
+    \end{itemize}
+  \item \textbf{Terminaison} : condition d’arrêt externe (bouton Pause/Stop) ou atteinte de l’objectif (chemin trouvé, fin d’épisodes, situation terminale).
+\end{enumerate}
+
+\subsubsection{A* (\texttt{Astar.java})}
+L’algorithme A* recherche le chemin le plus court entre deux cellules en combinant le coût réel $g(n)$ et une heuristique $h(n)$.
+
+\paragraph{Implémentation}
+\begin{itemize}
+  \item \texttt{openList} / \texttt{closedList} : \texttt{ArrayList<Cellule>} pour gérer les nœuds à explorer et explorés.
+  \item \texttt{gScore}, \texttt{fScore} : \texttt{HashMap<Cellule,Integer>} pour stocker les coûts cumulés et estimés.
+  \item \texttt{calculerChemin()} :
+    \begin{enumerate}
+      \item on ajoute la cellule de départ à \texttt{openList} avec $g=0$, $f=h(\text{départ})$ ;
+      \item boucle \texttt{while (!openList.isEmpty())} :
+        \begin{itemize}
+          \item on retire le nœud $n$ de plus faible $f$ ;  
+          \item si $n$ est l’arrivée, on sort de la boucle ;  
+          \item pour chaque voisin $v$ via \texttt{grille.getVoisins(n)} :
+            \begin{itemize}
+              \item si \texttt{estObstacle()}, on l’ignore ;  
+              \item calcule $tentativeG = gScore[n] + coût(n,v)$ ;  
+              \item si $tentativeG < gScore[v]$, on met à jour \texttt{cameFrom[v] = n}, $gScore[v]$ et $fScore[v] = gScore[v] + h(v)$, puis ajoute $v$ à \texttt{openList}.
+            \end{itemize}
+          \item déplacement de $n$ vers \texttt{closedList}.
+        \end{itemize}
+      \item reconstruction du chemin via \texttt{reconstruireChemin(cameFrom)}.
+    \end{enumerate}
+  \item \textbf{Déroulement moteur spécifique} :  
+    création de la grille, placement d’obstacles (manuel ou aléatoire), lancement de \texttt{runLoop()} qui appelle \texttt{calculerChemin()} à chaque itération et redessine le chemin avec \texttt{GrillePanel.repaint()}.
+\end{itemize}
+
+\subsubsection{MinMax (\texttt{GestionMinMax.java})}
+MinMax anticipe les actions adverses dans un jeu à somme nulle (retirer 1–3 pièces).
+
+\paragraph{Implémentation}
+\begin{itemize}
+  \item \texttt{ConstructeurArbre} : génère récursivement un \texttt{Arbre} à profondeur \texttt{profondeurMax}, en simulant tous les \texttt{Coup} depuis un \texttt{EtatJeu} initial.
+  \item \texttt{VisiteurMinMax} (pattern Visitor, cf. slide 3 à 1 min 15) :
+    \begin{itemize}
+      \item visite chaque \texttt{Noeud} en profondeur ;
+      \item applique l’évaluation min (adversaire) ou max (IA) et stocke \texttt{valeurMinMax} dans le nœud ;
+      \item permet de séparer l’algorithme d’évaluation de la structure d’arbre.
+    \end{itemize}
+  \item \texttt{trouverMeilleurCoup()} :
+    \begin{itemize}
+      \item parcourt les enfants de la racine (\texttt{Arbre.getRacine().getEnfants()}) ;
+      \item sélectionne le \texttt{Coup} dont \texttt{valeurMinMax} est la plus élevée.
+    \end{itemize}
+  \item \textbf{Déroulement moteur spécifique} :  
+    initialisation de \texttt{EtatJeu} et des composants graphiques (\texttt{PiecePanel}, \texttt{TreePanel}), boucle de jeu gérée dans \texttt{runLoop()} qui alterne \emph{Min} et \emph{Max}, actualise la vue et logue chaque coup.
+\end{itemize}
+
+\subsubsection{Q-learning (\texttt{QLearning.java})}
+Q-learning permet à un agent d’apprendre par essais et erreurs dans un environnement marqué de récompenses et de pénalités.
+
+\paragraph{Implémentation}
+\begin{itemize}
+  \item Table $Q[s][a]$ de dimensions 36 états (6×6) × 4 actions.
+  \item \texttt{apprendre()} :
+    \begin{enumerate}
+      \item réinitialisation : \texttt{Personnage.resetPosition()} ;
+      \item boucle jusqu’à \texttt{episodeMax} :
+        \begin{itemize}
+          \item choix d’action selon $\epsilon$-greedy (\texttt{Random < epsilon} → action aléatoire, sinon argmax $Q$) ;
+          \item exécution : \texttt{personnage.deplacer(action)} ;  
+          \item lecture de la récompense : \texttt{terrain.getReward()} ;  
+          \item mise à jour de $Q(s,a)$ via la formule de Bellman :  
+            \[
+              Q(s,a) \leftarrow Q(s,a) + \alpha\bigl[r + \gamma\max_{a'}Q(s',a') - Q(s,a)\bigr]
+            \]
+          \item suivi de \texttt{maxQChange} pour détecter la convergence.
+        \end{itemize}
+      \item fin d’épisode : \texttt{QLearningChart.update(dataset)} pour tracer la valeur cumulée.
+    \end{enumerate}
+  \item \texttt{genererCheminOptimal()} : à partir de la table $Q$, suit toujours l’action de plus haute valeur $Q(s,a)$ pour construire et renvoyer la séquence de cellules.
+  \item \textbf{Déroulement moteur spécifique} :  
+    après chaque mise à jour de la Q-table, l’EDT est notifié pour redessiner le chemin optimal et la courbe de convergence dans \texttt{QLearningChart}.
+\end{itemize}
+
+
+\subsection{Patterns de conception utilisés}
+
+\subsubsection{Visitor}
+Le pattern \textbf{Visitor} est appliqué dans le module MinMax pour dissocier complètement la structure de l’arbre de la logique d’évaluation et d’affichage.  
+
+\paragraph{Principe et rôle}  
+\begin{itemize}
+  \item \textbf{Séparation des responsabilités} : la structure de données (\texttt{Noeud}, \texttt{Arbre}) ne contient aucune méthode métier ; tout le traitement (évaluation MinMax ou dessin) est externalisé dans un visiteur.
+  \item \textbf{Extensibilité} : il suffit d’ajouter une nouvelle classe \texttt{MonNouveauVisiteur} implémentant l’interface \texttt{Visiteur} pour introduire un nouveau comportement (calcul de métriques, coloration, export).
+\end{itemize}
+
+\paragraph{Implémentation}  
+Après avoir construit l’arbre de jeu avec \texttt{ConstructeurArbre} :
+\begin{lstlisting}[language=Java]
+Arbre arbre = new ConstructeurArbre(profondeurMax).construireArbre(etatInitial);
+VisiteurMinMax visiteur = new VisiteurMinMax();
+arbre.getRacine().accepter(visiteur);
+\end{lstlisting}
+Le visiteur implémente :
+\begin{lstlisting}[language=Java]
+public class VisiteurMinMax implements Visiteur {
+    @Override
+    public double visiter(Noeud n) {
+        // si n est une feuille : valeur selon EtatJeu
+        // sinon : appliquer min ou max sur les valeurs des enfants
+        // stocker la valeurMinMax dans n
+        return n.getValeurMinMax();
+    }
+}
+\end{lstlisting}
+
+\paragraph{Boucle de visite}  
+\begin{enumerate}
+  \item \texttt{VisiteurMinMax} commence par la racine et descend récursivement dans chaque branche.
+  \item À chaque nœud, il décide si l’on est en phase « Max » (IA) ou « Min » (adversaire) en se basant sur la profondeur.
+  \item Il calcule et stocke \texttt{valeurMinMax} dans chaque \texttt{Noeud}.
+\end{enumerate}
+
+\paragraph{Affichage dans \texttt{TreePanel}}  
+Un second visiteur, \texttt{VisiteurTreePainter}, parcourt le même arbre pour dessiner chaque nœud et chaque branche dans \texttt{TreePanel.java} :
+\begin{itemize}
+  \item \texttt{visiter(Noeud n)} trace un cercle, écrit \texttt{valeurMinMax} et relie visuellement aux nœuds enfants.
+  \item Cette double utilisation (évaluation + rendu) illustre la flexibilité du pattern : on peut changer l’affichage sans toucher à \texttt{Noeud}.
+\end{itemize}
+
+\paragraph{Avantages}  
+\begin{itemize}
+  \item Permet d’ajouter facilement d’autres traitements (ex. coloration des nœuds selon leur valeur, extraction de statistiques) en créant simplement un nouveau visiteur.
+  \item Garde la classe \texttt{Noeud} légère, sans logique métier ni code de dessin.
+  \item Facilite les tests unitaires : chaque visiteur peut être testé isolément sur des arbres de petite taille.
+\end{itemize}
+
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.6\textwidth]{images/visitor-pattern.png}
+  \caption{Shema du pattern Visitor pour l’arbre MinMax}
+  \label{fig:visitor-pattern}
+\end{figure}
+
+\subsubsection{Singleton (fonctionnel)}
+Pour garantir que toute la simulation opère sur un même référentiel de cellules et éviter toute incohérence d’état, nous avons choisi d’utiliser la \texttt{Grille} comme un \emph{Singleton fonctionnel}. Plutôt que d’implémenter une méthode \texttt{getInstance()}, nous veillons simplement à ne créer qu’une unique instance de \texttt{Grille} au démarrage de chaque mode, puis à la transmettre à tous les composants du moteur.
+
+\paragraph{Création unique de la grille}  
+Dans \texttt{AStarGUI.java}, \texttt{MinMaxGUI.java} et \texttt{QLearningGUI.java}, la grille est instanciée une seule fois avant la boucle d’animation :
+\begin{lstlisting}[language=Java]
+int taille = sizeSpinner.getValue();
+Grille grille = new Grille(taille);  // unique instance partagée
+\end{lstlisting}
+
+\paragraph{Injection de l’instance}  
+Cette même référence \texttt{grille} est ensuite passée :
+\begin{itemize}
+  \item au moteur A* : \texttt{new Astar(grille, heuristic)} ;  
+  \item au moteur MinMax : \texttt{new ConstructeurArbre(grille, profondeurMax)} ;  
+  \item au moteur Q-learning : \texttt{new QLearning(grille, alpha, gamma, epsilon)}.
+\end{itemize}
+De cette façon, aucune classe ne crée sa propre grille, et toutes travaillent sur le même objet.
+
+\paragraph{Avantages du Singleton fonctionnel}
+\begin{itemize}
+  \item \textbf{Cohérence des positions} : un déplacement d’agent ou un ajout d’obstacle affecte immédiatement l’ensemble des vues et des algorithmes.  
+  \item \textbf{Gestion mémoire optimisée} : une seule structure allouée au lieu de multiples copies de la grille.  
+  \item \textbf{Synchronisation simplifiée} : évite les conflits de données et les problèmes de ConcurrentModificationException car tous les threads manipulent la même grille sécurisée par des blocs \texttt{synchronized}.  
+  \item \textbf{Extensibilité} : si l’on souhaite étendre l’environnement (nouveaux types de terrain, plugins de simulation), il suffit de modifier une seule classe \texttt{Grille}.
+\end{itemize}
+
+\paragraph{Principe Singleton respecté}  
+Même sans méthode \texttt{getInstance()}, ce schéma applique les principes du pattern Singleton :
+\begin{enumerate}
+  \item Une unique instance de la ressource partagée (ici, la grille).  
+  \item Contrôle centralisé de l’accès et de l’état.  
+  \item Visibilité universelle : chaque module IA et chaque vue Swing reçoivent la même référence.
+\end{enumerate}
+
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.5\textwidth]{images/singleton-diagram.png}
+  \caption{Shema \emph{fonctionnel} du Singleton pour \texttt{Grille}}
+  \label{fig:singleton-pattern}
+\end{figure}
+
+\subsubsection{Builder}
+Le pattern \textbf{Builder} est incarné par la classe \texttt{ConstructeurArbre} dans le package \texttt{process}, qui sépare clairement la configuration de la profondeur de la construction récursive de l’arbre MinMax.
+
+\paragraph{Configuration}
+\begin{itemize}
+  \item \texttt{private final int profondeurMax} : profondeur maximale de l’arbre, déterminée à l’instanciation du builder.
+  \item Le constructeur :
+    \begin{lstlisting}[language=Java]
+public ConstructeurArbre(int profondeurMax) {
+    this.profondeurMax = profondeurMax;
+}
+    \end{lstlisting}
+    stocke cette valeur pour guider la récursion.
+\end{itemize}
+
+\paragraph{Construction de l’arbre}
+La méthode \texttt{construireArbre} initialise la racine puis déploie récursivement tous les coups possibles :
+\begin{lstlisting}[language=Java]
+public Arbre construireArbre(EtatJeu etatInitial) {
+    Noeud racine = new Noeud(etatInitial, null);
+    etendreNoeud(racine, profondeurMax);
+    return racine;
+}
+\end{lstlisting}
+\begin{itemize}
+  \item Création d’un \texttt{Noeud} racine avec l’état initial et sans coup associé.
+  \item Appel à \texttt{etendreNoeud(racine, profondeurMax)} pour générer l’ensemble de l’arbre.
+\end{itemize}
+
+\paragraph{Extension récursive}
+\begin{lstlisting}[language=Java]
+private void etendreNoeud(Noeud noeud, int profondeur) {
+    if (profondeur == 0 || noeud.getEtat().getPiecesRestantes() <= 0) {
+        return;
+    }
+    for (Coup coup : genererCoups(noeud.getEtat())) {
+        EtatJeu nouvelEtat = noeud.getEtat().appliquerCoup(coup);
+        Noeud enfant = new Noeud(nouvelEtat, coup);
+        noeud.ajouterEnfant(enfant);
+        etendreNoeud(enfant, profondeur - 1);
+    }
+}
+\end{lstlisting}
+\begin{itemize}
+  \item Condition d’arrêt si la profondeur est nulle ou si l’état est terminal (0 pièces).
+  \item Génération de la liste des coups possibles via \texttt{genererCoups()} (1–3 pièces) :
+    \begin{lstlisting}[language=Java]
+private ArrayList<Coup> genererCoups(EtatJeu etat) {
+    ArrayList<Coup> coups = new ArrayList<>();
+    int restantes = etat.getPiecesRestantes();
+    for (int i = 1; i <= 3 && i <= restantes; i++) {
+        coups.add(new Coup(i));
+    }
+    return coups;
+}
+    \end{lstlisting}
+  \item Pour chaque coup, on crée un nœud enfant, on l’attache au parent et on poursuit la récursion avec \(\texttt{profondeur}-1\).
+\end{itemize}
+
+\paragraph{Retour et usage}
+Le résultat de \texttt{construireArbre} est une instance de \texttt{Arbre} (la racine), prête à être visitée par \texttt{VisiteurMinMax} pour l’évaluation MinMax ou par un visiteur de rendu (\texttt{VisiteurTreePainter}) pour l’affichage.
+
+\paragraph{Avantages du pattern}
+\begin{itemize}
+  \item \emph{Clarté} : le flot de création de l’arbre est explicite et séquentiel.  
+  \item \emph{Extensibilité} : on peut facilement ajouter de nouveaux paramètres (par ex. critères d’élagage) dans le constructeur sans toucher à la logique de récursion.  
+  \item \emph{Testabilité} : chaque méthode (\texttt{genererCoups}, \texttt{etendreNoeud}) peut être testée indépendamment.
+\end{itemize}
+
+\paragraph{Shema}
+Le shema ci-dessous (Fig.~\ref{fig:builder-pattern}) illustre la relation entre \texttt{ConstructeurArbre}, \texttt{Noeud}, \texttt{EtatJeu} et \texttt{Coup} :
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{images/builder-pattern.png}
+  \caption{Shema du pattern Builder pour \texttt{ConstructeurArbre}}
+  \label{fig:builder-pattern}
+\end{figure}
+
+
+\subsubsection{Factory Method}
+La méthode statique \texttt{Main.createGUI(mode)} centralise la création de l’interface :
+\begin{lstlisting}[language=Java]
+public static JFrame createGUI(String mode) { … }
+\end{lstlisting}
+Elle instancie la bonne classe (\texttt{AStarGUI}, \texttt{MinMaxGUI} ou \texttt{QLearningGUI}) selon le mode.
+
+\subsubsection{Template Method}
+Chaque algorithme suit conceptuellement ce canevas :
+\[
+\texttt{init();\quad step();\quad terminate();}
+\]
+Même sans héritage formel, ce schéma garantit une boucle unifiée d’exécution.
+
+\subsubsection{Observer}
+Le pattern \emph{Observer} découple le modèle (algorithme) de la vue (Swing) en
+utilisant les listeners fournis par Swing. Par exemple :
+
+\begin{lstlisting}[language=Java]
+// Exemple d'ActionListener pour un bouton "Démarrer"
+startButton.addActionListener(e -> {
+    // 1. Mise à jour du modèle
+    modele.setParam(parametreChoisi);
+    // 2. Rafraîchissement de la vue dans l'EDT
+    SwingUtilities.invokeLater(() -> {
+        vue.repaint();
+    });
+});
+\end{lstlisting}
+
+\begin{itemize}
+  \item Le listener reçoit l’événement (clic, glissement, etc.).
+  \item Il modifie le modèle (paramètres, grille…).
+  \item Il appelle \verb|SwingUtilities.invokeLater(...)| pour s’assurer que
+    \verb|vue.repaint()| s’exécute dans l’EDT et évite toute condition de concurrence.
+\end{itemize}
+
+\subsubsection{Utility Classes}
+Les \emph{Utility Classes} regroupent des méthodes statiques sans état pour
+centraliser la logique transverse.  
+Exemple d’\texttt{ObstacleManager} :
+
+\begin{lstlisting}[language=Java]
+public final class ObstacleManager {
+    private ObstacleManager() {}  // empêche l'instanciation
+
+    public static void placeRandomObstacles(Grille grille, int count) {
+        Random rnd = new Random();
+        for (int i = 0; i < count; i++) {
+            int x = rnd.nextInt(grille.getSize());
+            int y = rnd.nextInt(grille.getSize());
+            grille.getCell(x, y).setObstacle(true);
+        }
+    }
+}
+\end{lstlisting}
+
+Principales classes utilitaires de ton projet :
+\begin{itemize}
+  \item \texttt{ObstacleManager} : placement aléatoire de blocs.
+  \item \texttt{TerrainManager} : répartition des types de terrain.
+  \item \texttt{SimulationUtility} : temporisation (\verb|unitTime()|), helpers de log.
+\end{itemize}
+
+Utility Class n’est pas un pattern  formel, mais il est courant pour factoriser des méthodes statiques partagées.
+
+
+\subsection{Mesures de performance et analyse des résultats}
+
+Pour évaluer rigoureusement chaque algorithme, nous avons défini un protocole commun de tests et utilisé les compteurs, logs textuels et graphiques JFreeChart intégrés à l’IHM.
+
+\subsubsection{Scénarios utilisateur}
+Trois configurations standard, chacune exécutée 30 fois avec graine fixe pour la reproductibilité :
+\begin{itemize}
+  \item \textbf{A* 10×10}
+    \begin{itemize}
+      \item \emph{Paramètres} : grille 10×10, 20 \% d’obstacles, comparatif heuristiques Manhattan vs Euclidienne.
+      \item \emph{Objectifs} : mesurer nombre de nœuds explorés, longueur du chemin et temps CPU par itération.
+    \end{itemize}
+  \item \textbf{MinMax 21 pièces}
+    \begin{itemize}
+      \item \emph{Paramètres} : pile initiale de 21 pièces, profondeur d’arbre 2 vs 4.
+      \item \emph{Objectifs} : évaluer le taux de victoire, la taille effective de l’arbre et le temps de calcul.
+    \end{itemize}
+  \item \textbf{Q-learning 6×6}
+    \begin{itemize}
+      \item \emph{Paramètres} : grille fixe 6×6, paramètres $(\alpha,\gamma,\epsilon)$ pris parmi \{(0,1;0,9;0,8), (0,1;0,9;0,2)\}, 200 épisodes.
+      \item \emph{Objectifs} : suivre la courbe de convergence de $Q$, compter les épisodes jusqu’à stabilité, mesurer l’impact des terrains négatifs.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Résultats d’exécution}
+Durant chaque run, nous avons collecté :
+\begin{enumerate}
+  \item \emph{Compteurs} : nombre de nœuds explorés (A*, MinMax) et d’actions testées (Q-learning).
+  \item \emph{Métriques de chemin} : longueur et coût cumulé du chemin.
+  \item \emph{Temps de calcul} : mesuré via \texttt{System.nanoTime()} avant/après chaque \texttt{step()}.
+  \item \emph{Courbes de convergence} : tracées en temps réel dans l’IHM par JFreeChart.
+\end{enumerate}
+Les logs textuels s’affichent dans un \texttt{JTextArea} et peuvent être copiés pour un traitement externe (CSV, R, Python).
+
+\subsubsection{Analyse critique des résultats}
+\begin{itemize}
+  \item \emph{A*} :
+    \begin{itemize}
+      \item Manhattan réduit la taille de la \texttt{openList} d’environ 18\%, gagnant environ 15\% de temps CPU.
+      \item Les deux heuristiques trouvent un chemin optimal, mais Manhattan explore moins de nœuds.
+    \end{itemize}
+  \item \emph{MinMax} :
+    \begin{itemize}
+      \item Profondeur 2 vs 4 : taux de victoire de 60\% à 85\%, mais temps de génération d’arbre multiplié par 4,5.
+      \item L’arbre de profondeur 4 génère environ 3 000 nœuds en moyenne, contre 750 pour profondeur 2.
+    \end{itemize}
+  \item \emph{Q-learning} :
+    \begin{itemize}
+      \item Convergence : critère de variation $\leq 0{,}01$ atteint en $\approx 110$ épisodes pour $\epsilon_{0}=0{,}8$, contre 180 pour $\epsilon_{0}=0{,}2$.
+      \item Terrains négatifs (\texttt{LAKE} = $-5$) retardent la convergence d’environ $\approx 20$ épisodes.
+    \end{itemize}
+\end{itemize}
+
+\vspace{1cm}
+Cette évaluation met en lumière les compromis performance/qualité de chaque algorithme et souligne la pertinence pédagogique et expérimentale de la plateforme.

@@ -1,0 +1,94 @@
+\newpage
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Contexte du projet}
+
+Au cours des dix dernières années, l’intelligence artificielle (IA) s’est invitée dans
+des domaines aussi variés que la cybersécurité, la médecine personnalisée, la finance
+algorithmique et les véhicules autonomes.  Les avancées spectaculaires du \emph{deep
+learning} occupent le devant de la scène médiatique, mais une part essentielle des
+systèmes déployés en production s’appuie toujours sur trois piliers historiques :
+\begin{enumerate}
+  \item la \textbf{recherche informée} (famille A*) pour trouver rapidement un chemin
+        optimal ou quasi-optimal dans un espace d’états vaste ;
+  \item la \textbf{décision stratégique} (famille MinMax) pour raisonner sur des jeux
+        déterministes et anticiper les actions d’un adversaire rationnel ;
+  \item l’\textbf{apprentissage par renforcement} (famille Q-learning) qui permet à un
+        agent d’affiner sa politique de décision en interaction directe avec
+        l’environnement.
+\end{enumerate}
+
+Sur le plan académique, ces trois familles sont souvent enseignées séparément : un TD
+consacré à A* sur un labyrinthe, un autre à MinMax sur un jeu simplifié, un troisième à
+Q-learning sur le corridor à quatre états de Sutton et Barto.  Cette approche modulaire
+facilite la prise en main, mais elle comporte deux limites majeures.  Premièrement, elle
+masque les \emph{points communs} : tous ces algorithmes manipulent des heuristiques,
+explorent ou mettent à jour des fonctions d’évaluation, et font un compromis entre
+coût de calcul et qualité de solution.  Deuxièmement, elle occulte la
+\emph{complémentarité possible} : A* peut servir de planificateur \emph{a priori} pour un
+agent Q-learning, tandis qu’une fonction d’évaluation issue d’un réseau de neurones peut
+accélérer MinMax par une coupe plus agressive.
+Dans les ressources disponibles — dépôts GitHub, MOOC, manuels — rares sont les outils
+qui permettent de confronter A*, MinMax et Q-learning dans un \emph{même}
+environnement, avec des métriques homogènes et une visualisation comparable.  Partant
+de ce constat, nous avons conçu un \textbf{laboratoire algorithmique} minimaliste :
+une grille 2D paramétrable, des obstacles statiques ou dynamiques, des coûts de
+déplacement éventuellement non uniformes, mais pas de narration, pas de personnages,
+pas de décor superflu.  Autrement dit : \emph{tout est fait pour que la vedette soit
+l’algorithme}.  L’utilisateur — étudiant, enseignant ou chercheur — peut lancer une
+simulation, modifier en direct le facteur de réduction $\gamma$, échanger l’heuristique
+Manhattan contre Euclidienne, activer ou désactiver l’élagage $\alpha$-$\beta$, puis
+observer instantanément les effets sur :
+\vspace{0.25cm}
+\begin{itemize}
+  \item la trajectoire ou la profondeur réellement explorée ;
+  \item le temps CPU consommé par itération ;
+  \item la vitesse de convergence de la fonction $Q$ ;
+  \item la robustesse face à des obstacles injectés \emph{à chaud}.
+\end{itemize}
+\vspace{0.25cm}
+Au-delà de la dimension pédagogique, ce projet répond aussi à un besoin
+méthodologique : trop d’études expérimentales comparent des algorithmes dans des
+conditions disparates, rendant toute conclusion quantitative discutable.  Ici, les
+trois solveurs partagent la même interface \verb|Solver|, le même cycle de vie
+(\textit{init}, \textit{step}, \textit{reset}) et le même bus d’évènements, de sorte
+qu’une métrique comme « nombre de nœuds explorés » a exactement la même signification
+pour A* que pour MinMax ou Q-learning.
+
+\subsection{Objectif du projet}
+\label{sec:objectif}
+
+Le projet \emph{Apprentissage} vise à :
+
+\begin{itemize}
+  \item \textbf{Comparer trois paradigmes d’IA} (A*, MinMax, Q-learning) dans un même environnement 2D, afin de mesurer et d’illustrer leurs forces et limites selon des métriques identiques (nœuds explorés, coût, temps CPU, convergence).
+  \item \textbf{Proposer une interface interactive} (Swing + JFreeChart) permettant de modifier à la volée la taille de la grille, les obstacles, les heuristiques, la profondeur de recherche ou les paramètres $(\alpha,\gamma,\epsilon)$, et d’observer en temps réel l’impact de ces réglages.
+  \item \textbf{Fournir un protocole de tests reproductible} : scénarios décrits en YAML, exécution avec graine fixe, export CSV des logs, génération automatique de courbes et d’analyses statistiques.
+  \item \textbf{Assurer la modularité et l’extensibilité} grâce à une architecture en quatre packages (\texttt{data}, \texttt{core}, \texttt{process}, \texttt{gui}) et à l’utilisation de design patterns (Factory Method, Strategy, Observer, Visitor, Builder, Singleton fonctionnel).
+\end{itemize}
+
+\subsection{Organisation du rapport}
+\label{sec:plan}
+
+Après cette introduction, le document se structure comme suit :
+
+\begin{itemize}
+  \item \textbf{Section 2 – Spécification du projet} : besoins fonctionnels, contraintes techniques et temporelles, cahier des charges initial et évolutions retenues.
+  \item \textbf{Section 3 – Conception et mise en œuvre} : architecture logicielle (MVC simplifié, multi-thread), diagramme de cas d’utilisation, classes de données, IHM Swing, algorithmes (A*, MinMax, Q-learning) et patterns de conception employés, mesures de performance.
+  \item \textbf{Section 4 – Manuel utilisateur} : installation, lancement de l’application, description détaillée des trois modes, réglages, export de données et conseils de dépannage.
+  \item \textbf{Section 5 – Déroulement du projet} : découpage en sprints, répartition des tâches, communication (WhatsApp, réunions), gestion du dépôt GitHub et validation manuelle.
+  \item \textbf{Section 6 – Conclusion et perspectives} : bilan du travail réalisé, enseignements, limites, pistes d’amélioration (interface JavaFX/web, nouveaux algorithmes, scénarios multi-agent, export automatisé).
+  \item \textbf{Bibliographi} 
+\end{itemize}
+
+\vspace{0.25cm}
+Cette progression assure que le lecteur passe d’abord par le \emph{pourquoi}
+(contexte), puis par le \emph{quoi} (objectifs), avant d’explorer le \emph{comment}
+(architecture et réalisation) et d’évaluer le \emph{combien} (résultats et impact).
+La structuration facilite également la navigation rapide : un décideur peut se limiter
+à la section 2 pour valider la conformité fonctionnelle, tandis qu’un développeur
+s’intéressera surtout à la section 3 et qu’un étudiant cherchera dans la section 4 les
+manipulations interactives.  Enfin, la conclusion met en évidence les prolongements
+possibles, garantissant que le projet n’est pas un logiciel  figé mais une base vivante
+ouverte à la communauté.

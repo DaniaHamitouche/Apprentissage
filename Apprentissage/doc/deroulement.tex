@@ -1,0 +1,181 @@
+\newpage
+\section{Déroulement du projet}
+\label{sec:deroulement}
+
+Le développement de la plateforme \textit{Apprentissage} s’est déroulé sur dix semaines, selon une approche agile et itérative. Nous avons adopté un cycle de sprints hebdomadaires, permettant d’alterner planification, développement, tests et intégration continue. Cette organisation nous a assurés de garder une visibilité constante sur l’avancement, de réagir rapidement aux problèmes et de produire à chaque itération un prototype fonctionnel.
+
+\subsection{Réalisation du projet par étapes}
+
+Chaque sprint avait un objectif technique précis et produisait un incrément livrable. Ci-dessous le détail de chacune des six premières itérations majeures (sprint 0 étant la phase de préparation).
+
+\subsubsection*{Sprint 0 Préparation et cadrage (semaines 1)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Définition du périmètre fonctionnel (trois modules).  
+      \item Choix des technologies (Java 17, Swing, JFreeChart, Maven, GitHub Actions).  
+      \item Mise en place du dépôt GitHub avec branches \texttt{main}, \texttt{dev} et \texttt{sprint-0}.  
+      \item Configuration de l’intégration continue (build, compilation, tests unitaires).
+    \end{itemize}
+  \item \textbf{Livrables} : squelette du projet, CI opérationnelle, plan de versionnage, backlog initial.
+\end{itemize}
+
+\subsubsection*{Sprint 1 Module A* (semaines 2–3)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Implémentation de \texttt{Astar.java}: open/closed lists, calcul des scores $g,h,f$.  
+      \item Création de \texttt{AStarGUI.java} et \texttt{GrillePanel.java}.  
+      \item Intégration d’un anneau JFreeChart pour visualiser la répartition explorée/optimale.  
+      \item Rédaction des tests unitaires (JUnit 5) et tests manuels de cohérence.
+    \end{itemize}
+  \item \textbf{Processus} :  
+    \begin{enumerate}
+      \item Branche \texttt{sprint-1} créée à partir de \texttt{dev}.  
+      \item Développement en pair programming pour le cœur A*.  
+      \item Pull request, revue de code croisée, correction des anomalies.  
+      \item Fusion dans \texttt{dev} et génération d’un build \texttt{v0.1-alpha}.
+    \end{enumerate}
+  \item \textbf{Livrables} : module A* complet, GUI fonctionnelle, tests automatisés, documentation de l’API A*.
+\end{itemize}
+
+\subsubsection*{Sprint 2 Module MinMax (semaines 4–5)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Développement de \texttt{ConstructeurArbre.java}, \texttt{VisiteurMinMax.java} et \texttt{GestionMinMax.java}.  
+      \item Conception de \texttt{MinMaxGUI.java}, \texttt{PiecePanel.java} et \texttt{TreePanel.java}.  
+      \item Tests de performance : profondeur 2 vs 4, mesure du nombre de nœuds et du temps de génération.  
+      \item Mise à jour de la documentation utilisateur (guide \emph{MinMax}).
+    \end{itemize}
+  \item \textbf{Processus} :  
+    \begin{enumerate}
+      \item Création de la branche \texttt{sprint-2}.  
+      \item Découpage des tâches entre membres pour algorithme et IHM.  
+      \item Revue de code et profilage avec \texttt{SimulationUtility}.  
+      \item Fusion dans \texttt{dev}, tag \texttt{v0.2-beta}.
+    \end{enumerate}
+  \item \textbf{Livrables} : module MinMax validé, interface et documentation intégrées.
+\end{itemize}
+
+\subsubsection*{Sprint 3  Module Q-learning (semaines 6–7)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Écriture de \texttt{QLearning.java} avec table $Q[36][4]$, stratégie $\epsilon$-greedy et mise à jour par la formule de Bellman.  
+      \item Développement de \texttt{QLearningGUI.java} et \texttt{QLearningChart.java}.  
+      \item Expériences de convergence : export CSV via \texttt{SimulationUtility}. 
+      \item Ajustements UI pour affichage des valeurs et replay du chemin optimal.
+    \end{itemize}
+  \item \textbf{Processus} :  
+    \begin{enumerate}
+      \item Branche \texttt{sprint-3} créée.  
+      \item Pair programming sur la logique d’apprentissage et la chart.  
+      \item Tests de robustesse (terrains variés, obstacles dynamiques).  
+      \item Fusion et tag \texttt{v0.3-rc}.
+    \end{enumerate}
+  \item \textbf{Livrables} : module Q-learning, scripts d’analyse de convergence, documentation technique.
+\end{itemize}
+
+\subsubsection*{Sprint 4 Intégration et homogénéisation (semaine 8)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Implémentation de \texttt{Main.java} pour un menu unique.  
+      \item Normalisation des styles Swing (polices, couleurs, icônes).  
+      \item Uniformisation des panneaux de réglage et logs.  
+      \item 
+    \end{itemize}
+  \item \textbf{Livrables} : version unifiée \texttt{v0.4-release}, build stable.
+\end{itemize}
+
+\subsubsection*{Sprint 5 Tests finaux, manuel et packaging (semaine 9)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Scénarios de bout en bout pour chaque module.  
+      \item Rédaction du manuel utilisateur (Section~\ref{sec:manuel}).  
+      \item Mise à jour du rapport et intégration des captures d’écran.
+    \end{itemize}
+  \item \textbf{Livrables} : package prêt à la soutenance, rapport finalisé.
+\end{itemize}
+
+\subsubsection*{Sprint 6 Préparation de la soutenance (semaine 10)}
+\begin{itemize}
+  \item \textbf{Objectifs} :  
+    \begin{itemize}
+      \item Relecture et mise en forme finale sous Overleaf.  
+      \item Simulation de présentation et ajustement du diaporama.  
+      \item Tag \texttt{v1.0} pour la soutenance et soumission des livrables.
+    \end{itemize}
+  \item \textbf{Livrables} : version définitive disponible sur GitHub.
+\end{itemize}
+
+\begin{table}[h!]
+  \centering
+  \begin{tabular}{|c|p{10cm}|}
+    \hline
+    \textbf{Sprint} & \textbf{Contenu et livrables} \\
+    \hline
+    0 & Cadrage, dépôt, CI, squelette \\
+    1 & A* (algorithme + GUI + tests) \\
+    2 & MinMax (algorithme + GUI + profilage) \\
+    3 & Q-learning (implémentation + convergence) \\
+    4 & Intégration menu, homogénéisation UI \\
+    5 & Tests finaux, manuel, packaging \\
+    6 & Soutenance, rapport, tag v1.0\\
+    \hline
+  \end{tabular}
+  \caption{Résumé des sprints et livrables}
+  \label{tab:sprints}
+\end{table}
+
+
+\subsection{Répartition des tâches, communication et intégration}
+
+\paragraph{Organisation du dépôt GitHub}  
+Nous avons créé un dépôt central sur GitHub pour y déposer l’ensemble des sources. Faute de maîtrise complète de Git en début de projet, nous avons opté pour une procédure simple :
+\begin{itemize}
+  \item \textbf{Web upload} : chaque membre glissait/déposait ses fichiers Java modifiés via l’interface web de GitHub, sans branches ni pull requests formelles.
+  \item \textbf{Structure unique} : tout le code (packages \texttt{data}, \texttt{core}, \texttt{process}, \texttt{gui}) vivait sur la branche \texttt{main}.  
+  \item \textbf{Versionnage manuel} : à chaque fin de sprint, un commit effectué par un membre servait de “checkpoint” ; un tag Git local (\texttt{v0.1}, \texttt{v0.2}, …) était noté dans le README mais non poussé.
+\end{itemize}
+
+\paragraph{Répartition des responsabilités}  
+Pour garantir autonomie et cohérence, chaque développeur était responsable d’un module complet :
+\begin{description}
+  \item[Dania Hamitouche] : algorithme A* et IHM associée.   
+  \item[Imane Moussaou] : module MinMax et IHM associée. 
+  \item[Yanis Samah] : Q-learning et IHM associée.  
+  \item[Tous] : intégration du menu principal (\texttt{Main.java}), tests croisés, rédaction du manuel et du rapport.
+\end{description}
+
+\paragraph{Communication et coordination}  
+Nous avons privilégié des échanges rapides et asynchrones, complétés par des points réguliers :
+\begin{itemize}
+  \item \textbf{Groupe WhatsApp} : partage instantané d’extraits de code, captures d’écran d’erreurs, liens vers des issues GitHub créées pour suivre les bugs critiques.
+  \item \textbf{Réunions hebdomadaires} : visioconférence de 30 minutes pour faire le point sur l’avancement, ajuster le planning et répartir les tâches du sprint suivant.
+  \item \textbf{Documentation collaborative} : chaque membre rédigeait sa partie du rapport et du manuel dans un document partagé (Google Docs), puis l’importait dans le fichier LaTeX final.
+\end{itemize}
+
+\paragraph{Intégration et validation}  
+En l’absence de pipeline CI automatisé, nous avons suivi un protocole manuel pour chaque incrément :
+\begin{enumerate}
+  \item \textbf{Mise à jour locale} : chaque membre cloneait le dépôt principal, remplaçait les fichiers Java, puis compilait avec \verb|javac -d bin src/**/*.java|.
+  \item \textbf{Exécution de validation} : lancement des trois modules (A*, MinMax, Q-learning) pour vérifier le bon fonctionnement (pas d’exceptions, IHM réactive).
+  \item \textbf{Résolution des conflits} : si deux modules modifiaient un même fichier (généralement \texttt{Main.java}), nous faisions une réunion rapide en visio pour fusionner manuellement les changements.
+  \item \textbf{Publication Discord} : une fois validé localement, nous téléchargions un ZIP complet du projet et un JAR exécutable sur la plateforme de remise.
+\end{enumerate}
+
+
+\paragraph{Leçons et bonnes pratiques}  
+\begin{itemize}
+  \item Préférer le vrai workflow Git (clone, branche, pull request) pour éviter les conflits manuels.  
+  \item Mettre en place une intégration continue (GitHub Actions) dès le sprint 0 pour sécuriser chaque build.  
+  \item Continuer à documenter en temps réel, directement dans le dépôt, plutôt qu’à postériori.
+\end{itemize}
+\vspace{1cm}
+Grâce à cette organisation adaptable, nous avons pu livrer un projet fonctionnel, corrigé et testé, tout en apprenant progressivement les bonnes pratiques de collaboration et de versionnage.  
+
+
+

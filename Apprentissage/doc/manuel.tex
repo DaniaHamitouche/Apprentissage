@@ -1,0 +1,165 @@
+\newpage
+\section{Manuel utilisateur}
+\label{sec:manuel}
+
+\subsection*{Présentation générale}
+Cette application interactive se compose de trois modules (A*, MinMax, Q-learning) accessibles depuis un unique exécutable Java/Swing. Chaque module propose :
+\begin{itemize}
+  \item Un \emph{panneau de configuration} des paramètres (taille, vitesse, heuristique, etc.).
+  \item Une \emph{zone de visualisation} graphique (grille, arbre, courbe).
+  \item Une \emph{console de logs} textuels pour suivre pas à pas l’exécution.
+\end{itemize}
+Le code source complet se trouve dans le package \texttt{src/gui} : \texttt{Main.java} lance l’application, puis \texttt{AStarGUI.java}, \texttt{MinMaxGUI.java} et \texttt{QLearningGUI.java} implémentent respectivement chaque mode.
+
+\subsection{ Lancement de l’application}
+\label{sec:manuel-lancement}
+\begin{enumerate}
+  \item Ouvrir un terminal ou une invite de commandes.
+  \item Se placer dans le dossier du JAR ou compiler les sources :
+    \begin{lstlisting}[language=bash]
+javac -d bin src/**/*.java
+    \end{lstlisting}
+  \item Exécuter :
+    \begin{lstlisting}[language=bash]
+java -cp bin Ma in
+    \end{lstlisting}
+  \item La fenêtre principale (\texttt{Main.java}) s’ouvre : elle affiche trois boutons et un logo (Fig.~\ref{fig:accueil}).
+\end{enumerate}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.65\textwidth]{images/interface_accueil.png}
+  \caption{Écran d’accueil}
+  \label{fig:accueil}
+\end{figure}
+
+\subsection{Mode A* — Navigation dans une grille}
+\label{sec:manuel-astar}
+
+\paragraph{Panneau de paramètres (\texttt{AStarGUI.java})}
+\begin{itemize}
+  \item \textbf{Taille de grille} (\texttt{JSpinner sizeSpinner}) : de 5 à 30.  
+  \item \textbf{Obstacles :}  
+    \begin{itemize}
+      \item Clic gauche sur la grille (\texttt{GrillePanel}) pour ajouter un obstacle.  
+      \item Clic droit pour le retirer.  
+      \item \texttt{JButton btnRandom} : génère aléatoirement 20 \% d’obstacles.
+    \end{itemize}
+  \item \textbf{Heuristique} (\texttt{JComboBox heuristicCombo}) : choix entre Manhattan et Euclidienne.  
+  \item \textbf{Vitesse} (\texttt{JSlider speedSlider}) : de 0,5× (minimum) à 3× (maximum).  
+  \item \textbf{Contrôles} :  
+    \texttt{JButton btnStartPause}, \texttt{JButton btnReset}.  
+\end{itemize}
+
+\paragraph{Zone de dessin}
+\texttt{GrillePanel} hérite de \texttt{JPanel} et redessine la grille à chaque appel de \verb|repaint()| :
+\begin{itemize}
+  \item Cases explorées 
+  \item Chemin courant 
+  \item Cellules non explorées 
+  \item Valeurs \(f(n)\)
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{images/simulation_astar.png}
+  \caption{Mode A* : recherche de chemin pas à pas}
+  \label{fig:astar}
+\end{figure}
+
+
+
+\subsection{Mode MinMax — Jeu de retrait de pièces}
+\label{sec:manuel-minmax}
+
+\paragraph{Panneau de paramètres (\texttt{MinMaxGUI.java})}
+\begin{itemize}
+  \item \textbf{Nombre initial de pièces} (\texttt{JSlider sliderPieces}) : 10–30.  
+  \item \textbf{Profondeur IA} (\texttt{JRadioButton rbDepth2}, \texttt{rbDepth4}) : “Facile” ou “Difficile”.  
+  \item \textbf{Boutons de jeu} :  
+    \texttt{JButton btnTake1}, \texttt{btnTake2}, \texttt{btnTake3}.  
+  \item \textbf{Réinitialiser} (\texttt{btnResetMinMax}) et \textbf{Démarrer/Pause} (\texttt{btnStartPauseMinMax}).  
+\end{itemize}
+
+\paragraph{Zone de visualisation}
+\texttt{PiecePanel} dessine les pièces restantes sous forme de cercles alignés.  
+\newline
+\texttt{TreePanel} (optionnel) affiche l’arbre MinMax évalué par \texttt{VisiteurMinMax} :
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.6\textwidth]{images/simulation_minmax.png}
+  \caption{Mode MinMax : jeu de retrait de pièces}
+  \label{fig:minmax}
+\end{figure}
+
+\paragraph{Logs}
+\texttt{JTextArea logAreaMinMax} liste chaque coup (ex. : “Joueur : –2 pièces → 19 restantes”, “IA : –1 → 18…”).
+
+\subsection{Mode Q-learning — Apprentissage par renforcement}
+\label{sec:manuel-qlearning}
+
+\paragraph{Panneau de paramètres (\texttt{QLearningGUI.java})}
+\begin{itemize}
+  \item \textbf{Grille} : fixe 6×6, “Édition” via clic et \texttt{JComboBox terrainCombo} (Plain/Forest/Mountain/Lake/Wall).  
+  \item \textbf{Paramètres RL} :
+    \begin{itemize}
+      \item \(\alpha\) (\texttt{JSpinner spinnerAlpha}, 0,0–1,0).  
+      \item \(\gamma\) (\texttt{spinnerGamma}).  
+      \item \(\epsilon\) (\texttt{spinnerEpsilon}).  
+      \item \# d’épisodes (\texttt{spinnerEpisodes}).
+    \end{itemize}
+  \item \textbf{Contrôles} : \texttt{btnStartPauseQLearning}, \texttt{btnResetQLearning}, \texttt{btnReplayOptimal}.  
+\end{itemize}
+
+\paragraph{Zone de visualisation}
+\texttt{GrillePanel} affiche la grille et superpose des flèches ou couleurs indiquant l’action privilégiée selon la table Q.  
+\texttt{QLearningChart} trace la courbe Récompense cumulée vs n° épisode :
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{images/qlearning.png}
+  \caption{Mode Q-learning : valeurs Q et convergence}
+  \label{fig:qlearning}
+\end{figure}
+
+\paragraph{Logs}
+\texttt{JTextArea logAreaQLearning} affiche ligne par ligne :  
+``Episode 5 – Action=North, Reward=+1, Q(old)=0.00 → Q(new)=0.09``.
+
+\subsection{Réglages et personnalisation}
+\label{sec:manuel-reglages}
+Chaque mode propose un panneau latéral pour ajuster \emph{en direct} :
+\begin{itemize}
+  \item Valeurs de paramètres (α, γ, ε, profondeur…) via \texttt{JSpinner} ou \texttt{JComboBox}.  
+  \item Taille de grille et densité d’obstacles (A*).  
+  \item Vitesse d’animation (tous modes).  
+  \item Options d’affichage : grille, arbre, tableau de valeurs, log.  
+\end{itemize}
+Un changement de paramètre est pris en compte immédiatement ; la réinitialisation relance la simulation avec les nouvelles valeurs.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.6\textwidth]{images/parametres.png}
+  \caption{Panneau de configuration dynamique}
+  \label{fig:parametres}
+\end{figure}
+
+\subsection{Conseils et dépannage}
+\label{sec:manuel-depannage}
+\begin{itemize}
+
+  \item \textbf{Blocage d’interface} : cliquez sur \emph{Pause}, attendez l’EDT, puis \emph{Réinitialiser}.  
+  \item \textbf{Erreurs Java} : assurez-vous d’utiliser Java 17. Consultez la console pour les exceptions NullPointerException ou IndexOutOfBoundsException.  
+  \item \textbf{Performance} :  
+    \begin{itemize}
+      \item Diminuez la taille de grille (A*) ou la profondeur (MinMax) si le CPU est saturé.  
+      \item Baissez la vitesse d’animation pour libérer des cycles.
+    \end{itemize}
+  \item \textbf{Questions fréquentes} :  
+    – \emph{Pourquoi pas de valeurs Q affichées ?} : vérifiez que \(\alpha>0\) et \(\epsilon>0\).  
+    
+\end{itemize}
+\vspace{1cm}
+
+Ce manuel couvre toutes les fonctionnalités utilisateur pour une prise en main rapide et une exploitation complète de la plateforme. Pour plus de détails techniques, reportez-vous aux sections 2 et 3 du présent rapport.
